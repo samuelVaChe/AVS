@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Vulnerability Assessment Report</title>
+    <style>
+        body { font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; color: #333; margin: 30px; }
+        h1 { color: #1a365d; border-bottom: 2px solid #2b6cb0; padding-bottom: 10px; }
+        h2 { color: #2c5282; margin-top: 30px; }
+        .meta-box { background: #edf2f7; padding: 15px; border-radius: 5px; margin-bottom: 20px; }
+        .meta-box p { margin: 5px 0; font-size: 14px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        th, td { border: 1px solid #cbd5e0; padding: 10px; text-align: left; font-size: 13px; }
+        th { background-color: #2b6cb0; color: white; }
+        
+        /* Updated Severity Badges */
+        .badge-critical { background: #e53e3e; color: white; padding: 3px 8px; border-radius: 3px; font-weight: bold; }
+        .badge-high { background: #dd6b20; color: white; padding: 3px 8px; border-radius: 3px; font-weight: bold; }
+        .badge-medium { background: #d69e2e; color: white; padding: 3px 8px; border-radius: 3px; font-weight: bold; }
+        .badge-low { background: #718096; color: white; padding: 3px 8px; border-radius: 3px; font-weight: bold; } /* ADDED */
+        
+        .remediation { background: #f7fafc; border-left: 4px solid #3182ce; padding: 10px; margin-top: 5px; font-size: 12px; }
+    </style>
+</head>
+<body>
+
+    <h1>Automated Vulnerability Assessment Report</h1>
+    
+    <div class="meta-box">
+        <p><strong>Target Host:</strong> {{ target_url }}</p>
+        <p><strong>Scan Date:</strong> {{ scan_date }}</p>
+        <p><strong>Total Vulnerabilities Found:</strong> {{ vulnerabilities|length }}</p>
+    </div>
+
+    <h2>1. Discovered Vulnerabilities</h2>
+    {% if vulnerabilities %}
+    <table>
+        <thead>
+            <tr>
+                <th>Severity</th>
+                <th>Type</th>
+                <th>Endpoint</th>
+                <th>Payload</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for vuln in vulnerabilities %}
+            <tr>
+                <td><span class="badge-{{ vuln.severity|lower }}">{{ vuln.severity }}</span></td>
+                <td><strong>{{ vuln.type }}</strong></td>
+                <td><code>{{ vuln.endpoint }}</code></td>
+                <td><code>{{ vuln.payload }}</code></td>
+            </tr>
+            <tr>
+                <td colspan="4">
+                    <p><strong>Details:</strong> {{ vuln.details }}</p>
+                    <div class="remediation">
+                        <strong>Recommended Remediation:</strong>
+                        {% if 'SQL' in vuln.type %}
+                            Use prepared statements and parameterized queries (e.g., PDO or ORMs). Never concatenate raw user input directly into SQL statements.
+                        {% elif 'XSS' in vuln.type %}
+                            Sanitize and HTML-encode all dynamic user inputs before rendering them in the DOM. Context-aware output encoding is strongly recommended.
+                        {% elif 'API' in vuln.type or 'Auth' in vuln.type %}
+                            Enforce strict server-side authorization checks on all endpoints. Require valid JWT or session tokens for sensitive API routes.
+                        {% elif 'Header' in vuln.type %} <!-- ADDED -->
+                            Configure the web server (e.g., Nginx, Apache) or application framework to include the missing HTTP security headers in all responses.
+                        {% else %}
+                            Review endpoint access controls and apply input validation filters.
+                        {% endif %}
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+        <p>No high or critical vulnerabilities detected during this automated run.</p>
+    {% endif %}
+
+    <h2>2. Open Infrastructure Ports</h2>
+    {% if infrastructure %}
+    <table>
+        <thead>
+            <tr>
+                <th>Port</th>
+                <th>Protocol</th>
+                <th>Service</th>
+                <th>Version</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in infrastructure %}
+            <tr>
+                <td>{{ item.port }}</td>
+                <td>{{ item.protocol }}</td>
+                <td>{{ item.service }}</td>
+                <td>{{ item.version if item.version else 'Unknown' }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% endif %}
+
+</body>
+</html>
